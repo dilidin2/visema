@@ -13,6 +13,31 @@
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
+/// Written once on first run so the config file exists and is editable.
+const DEFAULT_YAML: &str =
+    r##"twitch:
+  reward_gif: "Mostra una GIF"
+  reward_sound: "Suona Suono"
+  reward_gif_cost: 500
+  reward_sound_cost: 300
+gif:
+  display_duration_seconds: 8
+  cooldown_seconds: 3
+  max_queue_size: 5
+  size_percent: 40
+audio:
+  volume: 1.0
+  cooldown_seconds: 3
+  max_queue_size: 5
+overlay:
+  port: 9876
+  position: "center"
+commands:
+  gif_response: "🎬 To use \"Show a GIF\", paste a direct GIF link from Giphy (giphy.com). Right-click any GIF > \"Copy Image Address\". The link must start with i.giphy.com or media.giphy.com. SFW only. Invalid links are refunded."
+  sound_response: "🔊 To use \"Play a Sound\", type the name of a sound from the list. Use !soundlist to see all available sounds."
+  soundlist_response: "auto"
+"##;
+
 /// Public Visema app — override via TWITCH_CLIENT_ID for forks.
 
 #[derive(Debug, Clone, Deserialize)]
@@ -178,6 +203,12 @@ impl Config {
     pub fn load(config_dir: &Path, data_dir: &Path) -> Self {
         let mut cfg = Config::default();
         let path = config_dir.join("config.yaml");
+        if !path.exists() {
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let _ = std::fs::write(&path, DEFAULT_YAML);
+        }
         if path.exists() {
             match std::fs::read_to_string(&path)
                 .ok()

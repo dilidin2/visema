@@ -1,0 +1,60 @@
+# Visema configuration — copy to ~/.config/visema/config.yaml
+# Every key is optional; missing keys use the defaults shown here.
+
+twitch:
+  # Exact names of your Channel Points rewards (must match the Twitch UI
+  # exactly). If a reward doesn't exist yet, the bot creates it automatically.
+  reward_gif: "Show a GIF"
+  reward_sound: "Play a Sound"
+  # Points cost used when the bot creates the rewards.
+  reward_gif_cost: 500
+  reward_sound_cost: 300
+
+gif:
+  # Domains accepted for GIF URLs (Giphy CDN by default).
+  allowed_domains:
+    - "i.giphy.com"
+    - "media.giphy.com"
+    - "media0.giphy.com"
+    - "media1.giphy.com"
+    - "media2.giphy.com"
+    - "media3.giphy.com"
+    - "media4.giphy.com"
+  # How long a GIF stays on the overlay (seconds).
+  display_duration_seconds: 8
+  # Wait time between queue items (seconds).
+  cooldown_seconds: 3
+  # Maximum items in the queue.
+  max_queue_size: 5
+  # GIF width as % of the overlay canvas.
+  size_percent: 40
+
+audio:
+  # Local audio library folder. Relative paths resolve against
+  # ~/.local/share/visema; absolute paths are used as-is.
+  # (default: ~/.local/share/visema/sounds)
+  # sounds_dir: "sounds"
+  allowed_extensions:
+    - ".mp3"
+    - ".ogg"
+    - ".wav"
+  # Playback volume (0.0–1.0).
+  volume: 1.0
+  # Wait time between queue items (seconds).
+  cooldown_seconds: 3
+  # Maximum items in the queue.
+  max_queue_size: 5
+
+overlay:
+  # HTTP/WebSocket server port.
+  # OBS Browser Source URL: http://localhost:9876/overlay
+  port: 9876
+  # Overlay position: center, top-left, top-right, bottom-left, bottom-right
+  position: "center"
+
+commands:
+  # Chat responses for !gif / !sound / !soundlist.
+  # soundlist_response: "auto" lists the available sounds automatically.
+  gif_response: "🎬 To use \"Show a GIF\", paste a direct GIF link from Giphy (giphy.com). Right-click any GIF → \"Copy Image Address\". The link must start with i.giphy.com or media.giphy.com. SFW only — invalid links are refunded."
+  sound_response: "🔊 To use \"Play a Sound\", type the name of a sound from the list. Use !soundlist to see all available sounds."
+  soundlist_response: "auto"

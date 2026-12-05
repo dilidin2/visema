@@ -1,0 +1,24 @@
+[package]
+name = "visema-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Twitch Channel Points GIF/Sound overlay bot — core logic"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+tokio = { workspace = true }
+reqwest = { workspace = true }
+tokio-tungstenite = { workspace = true }
+axum = { workspace = true }
+futures-util = { workspace = true }
+async-trait = { workspace = true }
+uuid = { workspace = true }
+tracing = { workspace = true }
+chrono = "0.4"
+
+twitch-auth = { path = "../../../twitch-auth" }
+[dev-dependencies]
+tokio = { workspace = true }

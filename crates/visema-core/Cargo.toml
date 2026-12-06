@@ -19,6 +19,6 @@ uuid = { workspace = true }
 tracing = { workspace = true }
 chrono = "0.4"
 
-twitch-auth = { path = "../../../twitch-auth" }
+twitch-auth = { git = "https://github.com/dilidin2/twitch-auth", branch = "main" }
 [dev-dependencies]
 tokio = { workspace = true }

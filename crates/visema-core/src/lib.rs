@@ -634,6 +634,13 @@ async fn run_eventsub(
             );
             tokio::spawn(run_gateway_chat(chat));
         }
+        // In dual-account mode this connection exists for redemptions only.
+        // With chat on the gateway there is nothing left to subscribe to, and
+        // an EventSub session with no subscription is dropped by Twitch after
+        // about 15 s, which turns into an endless reconnect loop.
+        if handler.is_none() {
+            return;
+        }
     }
 
     let mut backoff_secs: u64 = 1;

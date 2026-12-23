@@ -58,8 +58,14 @@ pub async fn poll(client: &reqwest::Client, base: &str, cursor: u64) -> Option<B
         .and_then(|v| v.as_array())
         .cloned()
         .unwrap_or_default();
-    let next = value.get("cursor").and_then(|v| v.as_u64()).unwrap_or(cursor);
-    let dropped = value.get("dropped").and_then(|v| v.as_bool()).unwrap_or(false);
+    let next = value
+        .get("cursor")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(cursor);
+    let dropped = value
+        .get("dropped")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
 
     Some(Batch {
         events: events
@@ -125,7 +131,9 @@ mod tests {
         }))
         .await;
 
-        let batch = poll(&reqwest::Client::new(), &base, 0).await.expect("batch");
+        let batch = poll(&reqwest::Client::new(), &base, 0)
+            .await
+            .expect("batch");
         assert_eq!(batch.events.len(), 2);
         assert_eq!(batch.events[0]["message_id"], "a");
         assert_eq!(batch.cursor, 2);
@@ -142,7 +150,9 @@ mod tests {
     #[tokio::test]
     async fn a_batch_never_moves_the_cursor_backwards() {
         let base = server(json!({ "events": [], "cursor": 0, "dropped": true })).await;
-        let batch = poll(&reqwest::Client::new(), &base, 42).await.expect("batch");
+        let batch = poll(&reqwest::Client::new(), &base, 42)
+            .await
+            .expect("batch");
         assert_eq!(batch.cursor, 42, "a stale reply must not rewind the feed");
         assert!(batch.dropped);
     }

@@ -647,8 +647,8 @@ async fn run_eventsub(
     // the one `channel.chat.message` subscription the fleet shares, so this
     // process does not have to. Redemptions stay on the EventSub connection:
     // the gateway does not serve them.
-    let gateway_chat =
-        chat_handler.is_some() && crate::gateway::probe(&reqwest::Client::new(), crate::gateway::DEFAULT_URL).await;
+    let gateway_chat = chat_handler.is_some()
+        && crate::gateway::probe(&reqwest::Client::new(), crate::gateway::DEFAULT_URL).await;
     if gateway_chat {
         if let Some(chat) = chat_handler.clone() {
             tracing::info!(

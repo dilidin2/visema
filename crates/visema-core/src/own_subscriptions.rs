@@ -61,8 +61,7 @@ impl OwnSubscriptions {
         if let Some(parent) = self.path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        let Ok(text) = serde_json::to_string_pretty(&json!({ "subscriptionIds": self.ids }))
-        else {
+        let Ok(text) = serde_json::to_string_pretty(&json!({ "subscriptionIds": self.ids })) else {
             return;
         };
         let _ = std::fs::write(&self.path, text);

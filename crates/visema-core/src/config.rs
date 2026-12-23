@@ -14,8 +14,7 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 /// Written once on first run so the config file exists and is editable.
-const DEFAULT_YAML: &str =
-    r##"twitch:
+const DEFAULT_YAML: &str = r##"twitch:
   reward_gif: "Mostra una GIF"
   reward_sound: "Suona Suono"
   reward_gif_cost: 500
@@ -245,7 +244,6 @@ impl Config {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -343,5 +341,4 @@ commands:
         assert_eq!(cfg.gif.display_duration_seconds, 8);
         let _ = std::fs::remove_dir_all(&dir);
     }
-
 }

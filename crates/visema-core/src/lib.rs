@@ -33,6 +33,7 @@ pub mod chat;
 pub mod chat_sender;
 pub mod config;
 pub mod eventsub;
+pub mod gateway;
 pub mod helix;
 pub mod overlay;
 pub mod paths;
@@ -619,6 +620,22 @@ async fn run_eventsub(
     channel_id: String,
     chat_user_id: Option<String>,
 ) {
+    // Chat from the fleet gateway when it answers (ADR-002): the gateway holds
+    // the one `channel.chat.message` subscription the fleet shares, so this
+    // process does not have to. Redemptions stay on the EventSub connection:
+    // the gateway does not serve them.
+    let gateway_chat =
+        chat_handler.is_some() && crate::gateway::probe(&reqwest::Client::new(), crate::gateway::DEFAULT_URL).await;
+    if gateway_chat {
+        if let Some(chat) = chat_handler.clone() {
+            tracing::info!(
+                "Chat gateway at {} is up, reading chat from it instead of our own subscription",
+                crate::gateway::DEFAULT_URL
+            );
+            tokio::spawn(run_gateway_chat(chat));
+        }
+    }
+
     let mut backoff_secs: u64 = 1;
     loop {
         *state.eventsub_status.write().await = ConnStatus::Connecting;
@@ -663,7 +680,7 @@ async fn run_eventsub(
                 }
             }
         }
-        if chat_handler.is_some() {
+        if chat_handler.is_some() && !gateway_chat {
             let mut condition = serde_json::json!({ "broadcaster_user_id": channel_id });
             if let Some(uid) = &chat_user_id {
                 condition["user_id"] = serde_json::json!(uid);
@@ -726,4 +743,57 @@ async fn run_eventsub(
 
 async fn sleep_backoff(secs: u64) {
     tokio::time::sleep(Duration::from_secs(secs)).await;
+}
+
+/// Consecutive failed polls that end a gateway session.
+const GATEWAY_POLL_MISSES: u32 = 6;
+/// Delay between polls of the gateway feed.
+const GATEWAY_POLL_INTERVAL: Duration = Duration::from_secs(1);
+
+/// Pulls the chat feed from the fleet gateway and feeds the same handler the
+/// EventSub path uses (ADR-002).
+///
+/// Unlike the EventSub connection this does not fall back to a direct
+/// subscription: redemptions keep their own subscription, and a gateway that
+/// is gone means Argus is gone, which takes visema down with it.
+async fn run_gateway_chat(chat: Arc<ChatHandler>) {
+    let client = reqwest::Client::new();
+    let base = crate::gateway::DEFAULT_URL;
+    let mut cursor = 0u64;
+    let mut misses = 0u32;
+
+    loop {
+        let Some(batch) = crate::gateway::poll(&client, base, cursor).await else {
+            misses = misses.saturating_add(1);
+            if misses == GATEWAY_POLL_MISSES {
+                tracing::error!("Chat gateway stopped answering, chat feed is down");
+            } else if misses > GATEWAY_POLL_MISSES && misses % GATEWAY_POLL_MISSES == 0 {
+                tracing::warn!("Chat gateway is still not answering");
+            }
+            sleep_backoff(GATEWAY_POLL_INTERVAL.as_secs()).await;
+            continue;
+        };
+        misses = 0;
+
+        if batch.dropped {
+            tracing::warn!("Chat gateway dropped messages, resuming from cursor {cursor}");
+        }
+
+        for event in &batch.events {
+            // Same parser as the socket path, so both sources yield the same
+            // events.
+            if let Some(crate::eventsub::EventSubEvent::ChatMessage(message)) =
+                crate::eventsub::parse_event("channel.chat.message", event)
+            {
+                chat.on_chat_message(&message).await;
+            }
+        }
+        cursor = batch.cursor;
+
+        // Drain without waiting while the feed is busy; idle feeds are polled
+        // once a second.
+        if batch.events.is_empty() {
+            sleep_backoff(GATEWAY_POLL_INTERVAL.as_secs()).await;
+        }
+    }
 }

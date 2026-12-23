@@ -5,9 +5,10 @@
 //! - `visema --verbose` enables debug logging.
 //!
 //! XDG layout (see [`visema_core::paths`]):
-//! - `~/.config/visema/` — `config.yaml`, `.env`, `token_broadcaster.json`,
-//!   `token_bot.json`, `rewards.json`
+//! - `~/.config/visema/` — `config.yaml`, `.env`, `rewards.json`
 //! - `~/.local/share/visema/` — `sounds/` (audio library)
+//!
+//! Twitch credentials live in the shared `twitch-auth` store, not here.
 //!
 //! Startup is two-phase (see [`visema_core::VisemaApp`]): phase 1
 //! (`VisemaApp::init`) is synchronous and network-free; phase 2

@@ -1,8 +1,12 @@
 //! XDG base-directory layout for the standalone executable.
 //!
-//! - `~/.config/visema/` — `config.yaml`, `.env`, `token_broadcaster.json`,
-//!   `token_bot.json`, `rewards.json`
+//! - `~/.config/visema/` — `config.yaml`, `.env`, `rewards.json`
 //! - `~/.local/share/visema/` — `sounds/` (audio library)
+//!
+//! Twitch credentials are NOT here. They live in the shared store owned by
+//! the `twitch-auth` crate, `~/.local/state/argus/tokens/<account>.json`, so
+//! every bot refreshes through one lock instead of racing each other for a
+//! rotating refresh token.
 //!
 //! Honors the standard `$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` overrides.
 //! The Python original used CWD-relative paths; the standalone executable
@@ -58,16 +62,6 @@ impl VisemaPaths {
         self.config_dir.join("config.yaml")
     }
 
-    /// `~/.config/visema/token_broadcaster.json`
-    pub fn token_broadcaster(&self) -> PathBuf {
-        self.config_dir.join("token_broadcaster.json")
-    }
-
-    /// `~/.config/visema/token_bot.json`
-    pub fn token_bot(&self) -> PathBuf {
-        self.config_dir.join("token_bot.json")
-    }
-
     /// `~/.config/visema/rewards.json` — registry of reward IDs created by
     /// this app.
     pub fn rewards_registry(&self) -> PathBuf {
@@ -116,14 +110,6 @@ mod tests {
         assert_eq!(
             p.config_file(),
             PathBuf::from("/tmp/cfg/visema/config.yaml")
-        );
-        assert_eq!(
-            p.token_broadcaster(),
-            PathBuf::from("/tmp/cfg/visema/token_broadcaster.json")
-        );
-        assert_eq!(
-            p.token_bot(),
-            PathBuf::from("/tmp/cfg/visema/token_bot.json")
         );
         assert_eq!(
             p.rewards_registry(),

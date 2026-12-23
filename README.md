@@ -32,13 +32,17 @@ the next start; expired access tokens are refreshed automatically.
 |---|---|
 | `~/.config/visema/config.yaml` | configuration (see `config.yaml.example`) |
 | `~/.config/visema/.env` | optional `TWITCH_CLIENT_ID` override |
-| `~/.config/visema/token_broadcaster.json` | broadcaster OAuth tokens |
-| `~/.config/visema/token_bot.json` | bot OAuth tokens (`--bot` mode) |
+| `~/.local/state/argus/tokens/*.json` | OAuth tokens, shared store (shared store) |
 | `~/.config/visema/rewards.json` | registry of reward IDs created by this app |
 | `~/.local/share/visema/sounds/` | audio library (`.mp3`, `.ogg`, `.wav`) |
 
 The `TWITCH_CLIENT_ID` environment variable overrides the built-in client
 ID (a `.env` file in the config directory works too).
+
+Tokens are not stored here. Every bot reads and writes the shared store owned
+by the `twitch-auth` crate, `~/.local/state/argus/tokens/<account>.json`, and
+refreshes through one lock, because Twitch rotates the refresh token on every
+use. Log in with `twitch-auth login broadcaster` and `twitch-auth login bot`.
 
 ## OBS setup
 

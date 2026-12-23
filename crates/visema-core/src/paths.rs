@@ -78,6 +78,18 @@ impl VisemaPaths {
     pub fn sounds_dir(&self) -> PathBuf {
         self.data_dir.join("sounds")
     }
+
+    /// `~/.config/visema/eventsub_own_redemptions.json` — the redemption
+    /// subscriptions this process created.
+    pub fn eventsub_own_redemptions(&self) -> PathBuf {
+        self.config_dir.join("eventsub_own_redemptions.json")
+    }
+
+    /// `~/.config/visema/eventsub_own_chat.json` — the chat subscriptions this
+    /// process created.
+    pub fn eventsub_own_chat(&self) -> PathBuf {
+        self.config_dir.join("eventsub_own_chat.json")
+    }
 }
 
 #[cfg(test)]

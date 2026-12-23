@@ -267,6 +267,17 @@ impl Helix {
         Ok(id)
     }
 
+    /// Deletes one subscription by id (`DELETE /helix/eventsub/subscriptions?id=...`).
+    ///
+    /// Only ever called with an id this process recorded as its own: deleting
+    /// a subscription that looks abandoned cuts the live feed of every other
+    /// bot listening to the same channel.
+    pub async fn delete_eventsub_subscription(&self, id: &str) -> Result<(), String> {
+        let path = format!("/eventsub/subscriptions?id={id}");
+        self.call(reqwest::Method::DELETE, &path, None).await?;
+        Ok(())
+    }
+
     /// Sends a message to the channel chat (Send Chat Message API).
     pub async fn send_chat_message(
         &self,

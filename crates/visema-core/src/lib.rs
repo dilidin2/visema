@@ -36,6 +36,7 @@ pub mod eventsub;
 pub mod gateway;
 pub mod helix;
 pub mod overlay;
+pub mod own_subscriptions;
 pub mod paths;
 pub mod queue;
 pub mod redemption;
@@ -620,6 +621,28 @@ async fn run_eventsub(
     channel_id: String,
     chat_user_id: Option<String>,
 ) {
+    // Ids this process owns, one record per event kind: a crash or a `kill -9`
+    // must not leave a subscription occupying one of Twitch's three slots per
+    // type and condition. Only these ids are ever deleted.
+    let paths = crate::paths::VisemaPaths::init();
+    let mut own_redemptions =
+        crate::own_subscriptions::OwnSubscriptions::load(paths.eventsub_own_redemptions());
+    let mut own_chat = crate::own_subscriptions::OwnSubscriptions::load(paths.eventsub_own_chat());
+
+    // Free what a previous run of this process left behind.
+    for id in own_redemptions.take() {
+        match helix.delete_eventsub_subscription(&id).await {
+            Ok(()) => tracing::info!("Freed redemption subscription left by a previous run ({id})"),
+            Err(e) => tracing::warn!("Could not free subscription {id}: {e}"),
+        }
+    }
+    for id in own_chat.take() {
+        match helix.delete_eventsub_subscription(&id).await {
+            Ok(()) => tracing::info!("Freed chat subscription left by a previous run ({id})"),
+            Err(e) => tracing::warn!("Could not free subscription {id}: {e}"),
+        }
+    }
+
     // Chat from the fleet gateway when it answers (ADR-002): the gateway holds
     // the one `channel.chat.message` subscription the fleet shares, so this
     // process does not have to. Redemptions stay on the EventSub connection:
@@ -680,7 +703,14 @@ async fn run_eventsub(
                 )
                 .await
             {
-                Ok(id) => tracing::info!("Subscribed to redemptions (sub_id={id})"),
+                Ok(id) => {
+                    tracing::info!("Subscribed to redemptions (sub_id={id})");
+                    // A re-subscribe mints a new id: free the superseded one,
+                    // or every reconnect spends a slot.
+                    for old in own_redemptions.replace(id) {
+                        let _ = helix.delete_eventsub_subscription(&old).await;
+                    }
+                }
                 Err(e) => {
                     tracing::error!("Failed to subscribe to redemptions: {e}");
                     ok = false;
@@ -700,7 +730,12 @@ async fn run_eventsub(
                 )
                 .await
             {
-                Ok(id) => tracing::info!("Subscribed to chat messages (sub_id={id})"),
+                Ok(id) => {
+                    tracing::info!("Subscribed to chat messages (sub_id={id})");
+                    for old in own_chat.replace(id) {
+                        let _ = helix.delete_eventsub_subscription(&old).await;
+                    }
+                }
                 Err(e) => {
                     tracing::error!("Failed to subscribe to chat messages: {e}");
                     ok = false;
